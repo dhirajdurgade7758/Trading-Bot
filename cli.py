@@ -118,7 +118,7 @@ Examples:
         
         # Success message
         print(f"✅ {args.order_type} order placed successfully!")
-        logger.info(f"✅ {args.order_type} order placed successfully for {args.symbol}")
+        logger.info(f"[SUCCESS] {args.order_type} order placed successfully for {args.symbol}")
         
         return 0
     
