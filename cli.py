@@ -9,7 +9,7 @@ from bot.logging_config import logger
 def print_order_summary(order_type, **kwargs):
     """Print order request summary"""
     print("\n" + "="*60)
-    print("📋 ORDER SUMMARY")
+    print("[ORDER SUMMARY]")
     print("="*60)
     print(f"Symbol:        {kwargs.get('symbol')}")
     print(f"Side:          {kwargs.get('side')}")
@@ -34,7 +34,7 @@ def print_order_summary(order_type, **kwargs):
 def print_order_response(response):
     """Print order response details"""
     print("\n" + "="*60)
-    print("✅ ORDER RESPONSE")
+    print("[ORDER RESPONSE]")
     print("="*60)
     print(f"Order ID:      {response.get('orderId')}")
     print(f"Status:        {response.get('status')}")

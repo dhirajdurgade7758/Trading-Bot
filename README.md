@@ -6,6 +6,7 @@ A Python CLI application for placing orders on Binance Futures Testnet (USDT-M F
 
 ✅ Place **MARKET** and **LIMIT** orders  
 ✅ Support **BUY** and **SELL** sides  
+✅ Support advanced orders: **STOP-LIMIT** and **OCO**
 ✅ Input validation with clear error messages  
 ✅ Comprehensive logging to file  
 ✅ Clean, modular code structure  
@@ -117,15 +118,68 @@ Type:          MARKET
 python cli.py --symbol ETHUSDT --side SELL --type LIMIT --quantity 0.5 --price 3000
 ```
 
+Output:
+```
+============================================================
+[ORDER SUMMARY]
+============================================================
+Symbol:        ETHUSDT
+Side:          SELL
+Type:          LIMIT
+Quantity:      0.5
+Price:         3000.0
+============================================================
+
+============================================================
+[ORDER RESPONSE]
+============================================================
+Order ID:      8626935607
+Status:        NEW
+Executed Qty:  0.000
+Avg Price:     0.00
+Side:          SELL
+Type:          LIMIT
+============================================================
+
+✅ LIMIT order placed successfully!
+```
+
 ### Example 3: BUY BTC with STOP-LIMIT order
 ```bash
-python cli.py --symbol BTCUSDT --side BUY --type STOP-LIMIT --quantity 0.01 --stop-price 60000 --limit-price 61000
+python cli.py --symbol BTCUSDT --side BUY --type STOP-LIMIT --quantity 0.01 --stop-price 59000 --limit-price 60000
 ```
 
 Explanation:
-- **Stop Price**: Order is triggered when price reaches 60000
-- **Limit Price**: Once triggered, order is placed at 61000 (actual execution)
+- **Stop Price**: Order is triggered when price reaches 59000
+- **Limit Price**: Once triggered, order is placed at 60000 (actual execution)
 - Useful for entry strategies when waiting for price pullbacks
+
+Output:
+```
+============================================================
+[ORDER SUMMARY]
+============================================================
+Symbol:        BTCUSDT
+Side:          BUY
+Type:          STOP-LIMIT
+Quantity:      0.01
+Stop Price:    59000.0
+Limit Price:   60000.0
+============================================================
+
+============================================================
+[ORDER RESPONSE]
+============================================================
+Order ID:      13011268301
+Status:        NEW
+Executed Qty:  0.0000
+Avg Price:     0.00
+Side:          BUY
+Type:          LIMIT
+============================================================
+
+✅ STOP-LIMIT order placed successfully!
+```
 
 ### Example 4: BUY ETH with OCO order (One-Cancels-Other)
 ```bash
@@ -138,6 +192,34 @@ Explanation:
 - **Take-Profit Price**: Profit-taking order placed at 2100
 - When either leg executes, the other is automatically cancelled
 - Professional traders use OCO for risk management
+
+Output:
+```
+============================================================
+[ORDER SUMMARY]
+============================================================
+Symbol:        ETHUSDT
+Side:          BUY
+Type:          OCO
+Quantity:      0.1
+Stop Price:    2000.0
+Stop-Limit:    2050.0
+Take Profit:   2100.0
+============================================================
+
+============================================================
+[ORDER RESPONSE]
+============================================================
+Order ID:      8626935824
+Status:        NEW
+Executed Qty:  0.000
+Avg Price:     0.00
+Side:          BUY
+Type:          LIMIT
+============================================================
+
+✅ OCO order placed successfully!
+```
 
 ## Logging
 
