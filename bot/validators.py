@@ -75,3 +75,59 @@ def validate_limit_price_required(order_type, price):
         return None  # Ignore price for MARKET orders
     
     return price
+
+
+def validate_stop_price(stop_price):
+    """Validate stop price for Stop-Limit orders"""
+    try:
+        stop = float(stop_price)
+        if stop <= 0:
+            raise ValueError("Stop price must be greater than 0")
+        return stop
+    except (TypeError, ValueError):
+        raise ValueError("Stop price must be a valid positive number")
+
+
+def validate_stop_limit_order(symbol, side, quantity, stop_price, limit_price):
+    """Validate Stop-Limit order parameters"""
+    validate_symbol(symbol)
+    validate_side(side)
+    validate_quantity(quantity)
+    
+    stop = validate_stop_price(stop_price)
+    limit = validate_price(limit_price)
+    
+    # Basic logic: for BUY, stop should be below limit
+    # for SELL, stop should be above limit
+    if side == 'BUY' and stop >= limit:
+        raise ValueError("For BUY: stop price must be less than limit price")
+    if side == 'SELL' and stop <= limit:
+        raise ValueError("For SELL: stop price must be greater than limit price")
+    
+    return symbol, side, quantity, stop, limit
+
+
+def validate_oco_order(symbol, side, quantity, stop_price, stop_limit_price, take_profit_price):
+    """Validate OCO (One-Cancels-Other) order parameters"""
+    validate_symbol(symbol)
+    validate_side(side)
+    validate_quantity(quantity)
+    
+    stop = validate_stop_price(stop_price)
+    stop_limit = validate_price(stop_limit_price)
+    take_profit = validate_price(take_profit_price)
+    
+    # Validate order logic
+    if side == 'BUY':
+        if stop >= stop_limit:
+            raise ValueError("For BUY OCO: stop price must be less than stop limit")
+        if take_profit <= stop_limit:
+            raise ValueError("For BUY OCO: take profit must be greater than entry price")
+    
+    if side == 'SELL':
+        if stop <= stop_limit:
+            raise ValueError("For SELL OCO: stop price must be greater than stop limit")
+        if take_profit >= stop_limit:
+            raise ValueError("For SELL OCO: take profit must be less than entry price")
+    
+    return symbol, side, quantity, stop, stop_limit, take_profit

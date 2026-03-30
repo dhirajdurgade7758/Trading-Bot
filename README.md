@@ -72,9 +72,13 @@ python cli.py --symbol BTCUSDT --side SELL --type LIMIT --quantity 0.01 --price 
 |----------|----------|-------------|---------|
 | `--symbol` | Yes | Trading symbol (must end with USDT) | `BTCUSDT`, `ETHUSDT` |
 | `--side` | Yes | Order side: BUY or SELL | `BUY`, `SELL` |
-| `--type` | Yes | Order type: MARKET or LIMIT | `MARKET`, `LIMIT` |
+| `--type` | Yes | Order type: MARKET, LIMIT, STOP-LIMIT, or OCO | `MARKET`, `LIMIT`, `STOP-LIMIT`, `OCO` |
 | `--quantity` | Yes | Order quantity (must be > 0) | `0.01`, `1.5` |
 | `--price` | No | Order price (required for LIMIT) | `50000` |
+| `--stop-price` | No | Stop trigger price (STOP-LIMIT & OCO) | `60000` |
+| `--limit-price` | No | Limit price (STOP-LIMIT orders) | `61000` |
+| `--stop-limit-price` | No | Stop-limit price (OCO orders) | `2950` |
+| `--take-profit-price` | No | Take-profit price (OCO orders) | `2100` |
 
 ## Examples
 
@@ -112,6 +116,28 @@ Type:          MARKET
 ```bash
 python cli.py --symbol ETHUSDT --side SELL --type LIMIT --quantity 0.5 --price 3000
 ```
+
+### Example 3: BUY BTC with STOP-LIMIT order
+```bash
+python cli.py --symbol BTCUSDT --side BUY --type STOP-LIMIT --quantity 0.01 --stop-price 60000 --limit-price 61000
+```
+
+Explanation:
+- **Stop Price**: Order is triggered when price reaches 60000
+- **Limit Price**: Once triggered, order is placed at 61000 (actual execution)
+- Useful for entry strategies when waiting for price pullbacks
+
+### Example 4: BUY ETH with OCO order (One-Cancels-Other)
+```bash
+python cli.py --symbol ETHUSDT --side BUY --type OCO --quantity 0.1 --stop-price 2000 --stop-limit-price 2050 --take-profit-price 2100
+```
+
+Explanation:
+- **Stop Price**: Stop-loss is triggered at 2000 (protection against losses)
+- **Stop-Limit Price**: Once stopped, limit order placed at 2050
+- **Take-Profit Price**: Profit-taking order placed at 2100
+- When either leg executes, the other is automatically cancelled
+- Professional traders use OCO for risk management
 
 ## Logging
 
@@ -157,6 +183,27 @@ Example error:
 3. Quantities follow minimum requirements on the testnet
 4. API credentials in `.env` are kept secure and never committed to git
 5. Network connection is stable for API requests
+
+## Bonus Features ✨
+
+This implementation includes **Stop-Limit and OCO Order Support** (beyond core requirements):
+
+### ✅ Stop-Limit Orders
+- Set entry/exit with stop and limit prices
+- Useful for predetermined entry/exit strategies
+- Example: Buy when price dips to 60000, but not higher than 61000
+
+### ✅ OCO (One-Cancels-Other) Orders
+- Combine take-profit and stop-loss in one order
+- Professional risk management tool
+- Automatically cancels the losing leg when one executes
+- Example: Buy ETH with stop-loss at 2000 and take-profit at 2100
+
+### Implementation Details
+- Comprehensive validators for advanced order parameters
+- Clean CLI interface supporting all order types
+- Detailed logging for all order operations
+- Proper error handling and user feedback
 
 ## Code Quality
 

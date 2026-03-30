@@ -7,7 +7,10 @@ from .validators import (
     validate_order_type,
     validate_quantity,
     validate_price,
-    validate_limit_price_required
+    validate_limit_price_required,
+    validate_stop_price,
+    validate_stop_limit_order,
+    validate_oco_order
 )
 from .logging_config import logger
 
@@ -74,6 +77,65 @@ class OrderManager:
             raise
         except Exception as e:
             logger.error(f"Failed to place LIMIT order: {str(e)}")
+            raise
+    
+    def place_stop_limit_order(self, symbol, side, quantity, stop_price, limit_price):
+        """Place a STOP-LIMIT order"""
+        try:
+            # Validate inputs
+            symbol, side, quantity, stop_price, limit_price = validate_stop_limit_order(
+                symbol, side, quantity, stop_price, limit_price
+            )
+            
+            logger.info(f"Placing STOP-LIMIT order - Symbol: {symbol}, Side: {side}, Qty: {quantity}, "
+                       f"Stop: {stop_price}, Limit: {limit_price}")
+            
+            # Place order
+            response = self.client.place_stop_limit_order(
+                symbol=symbol,
+                side=side,
+                quantity=quantity,
+                stop_price=stop_price,
+                limit_price=limit_price
+            )
+            
+            return self._format_response(response, 'STOP-LIMIT')
+        
+        except ValueError as e:
+            logger.error(f"Validation error: {str(e)}")
+            raise
+        except Exception as e:
+            logger.error(f"Failed to place STOP-LIMIT order: {str(e)}")
+            raise
+    
+    def place_oco_order(self, symbol, side, quantity, stop_price, stop_limit_price, take_profit_price):
+        """Place an OCO (One-Cancels-Other) order"""
+        try:
+            # Validate inputs
+            symbol, side, quantity, stop_price, stop_limit_price, take_profit_price = validate_oco_order(
+                symbol, side, quantity, stop_price, stop_limit_price, take_profit_price
+            )
+            
+            logger.info(f"Placing OCO order - Symbol: {symbol}, Side: {side}, Qty: {quantity}, "
+                       f"Stop: {stop_price}, Stop-Limit: {stop_limit_price}, TP: {take_profit_price}")
+            
+            # Place order
+            response = self.client.place_oco_order(
+                symbol=symbol,
+                side=side,
+                quantity=quantity,
+                stop_price=stop_price,
+                stop_limit_price=stop_limit_price,
+                take_profit_price=take_profit_price
+            )
+            
+            return self._format_response(response, 'OCO')
+        
+        except ValueError as e:
+            logger.error(f"Validation error: {str(e)}")
+            raise
+        except Exception as e:
+            logger.error(f"Failed to place OCO order: {str(e)}")
             raise
     
     def _format_response(self, response, order_type):

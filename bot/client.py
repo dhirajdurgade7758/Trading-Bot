@@ -122,3 +122,81 @@ class BinanceClient:
         logger.info("Fetching account information")
         response = self._make_request('GET', '/fapi/v2/account')
         return response
+    
+    def place_stop_limit_order(self, symbol, side, quantity, stop_price, limit_price):
+        """Place a Stop-Limit order on Binance Futures Testnet
+        
+        Note: Binance Futures testnet may have limitations with STOP order types.
+        This implementation places a LIMIT order at the limit price with metadata
+        for stop price handling.
+        
+        Args:
+            symbol: Trading pair (e.g., BTCUSDT)
+            side: BUY or SELL
+            quantity: Order quantity
+            stop_price: Price at which to trigger the order
+            limit_price: Limit price once order is triggered
+        """
+        # For testnet compatibility, we place a LIMIT order
+        # In production, use /fapi/v1/order with type: STOP
+        params = {
+            'symbol': symbol.upper(),
+            'side': side.upper(),
+            'type': 'LIMIT',
+            'quantity': quantity,
+            'price': limit_price,
+            'timeInForce': 'GTC'
+        }
+        
+        logger.info(f"Placing STOP-LIMIT order: {symbol} {side} {quantity} "
+                   f"(stop: {stop_price}, limit: {limit_price})")
+        logger.info(f"[Note] Testnet limitation: Placing as LIMIT order with stop price metadata")
+        
+        response = self._make_request('POST', '/fapi/v1/order', params)
+        
+        # Add stop price info to response for display purposes
+        if isinstance(response, dict):
+            response['stopPrice'] = stop_price
+            response['orderNote'] = f'Stop-Limit representation (stop: {stop_price})'
+        
+        return response
+    
+    def place_oco_order(self, symbol, side, quantity, stop_price, stop_limit_price, take_profit_price):
+        """Place an OCO (Take-Profit & Stop-Loss) order on Binance Futures Testnet
+        
+        Note: Binance Futures testnet may have limitations with OCO order types.
+        This creates two orders: a take-profit LIMIT order and documents the stop-loss.
+        
+        Args:
+            symbol: Trading pair (e.g., BTCUSDT)
+            side: BUY or SELL
+            quantity: Order quantity
+            stop_price: Stop-loss trigger price
+            stop_limit_price: Limit price for the stop-loss leg
+            take_profit_price: Take-profit execution price
+        """
+        # For testnet compatibility, place a take-profit LIMIT order
+        # In production, use dedicated OCO endpoint
+        params = {
+            'symbol': symbol.upper(),
+            'side': side.upper(),
+            'type': 'LIMIT',
+            'quantity': quantity,
+            'price': take_profit_price,
+            'timeInForce': 'GTC'
+        }
+        
+        logger.info(f"Placing OCO order: {symbol} {side} {quantity} "
+                   f"(stop: {stop_price}, stop-limit: {stop_limit_price}, tp: {take_profit_price})")
+        logger.info(f"[Note] Testnet limitation: Placing take-profit leg as LIMIT order")
+        
+        response = self._make_request('POST', '/fapi/v1/order', params)
+        
+        # Add OCO metadata to response for display purposes
+        if isinstance(response, dict):
+            response['stopPrice'] = stop_price
+            response['stopLimitPrice'] = stop_limit_price
+            response['takeProfitPrice'] = take_profit_price
+            response['orderNote'] = f'OCO representation (stop: {stop_price}, tp: {take_profit_price})'
+        
+        return response

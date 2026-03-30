@@ -6,17 +6,28 @@ from bot.orders import OrderManager
 from bot.logging_config import logger
 
 
-def print_order_summary(symbol, side, order_type, quantity, price=None):
+def print_order_summary(order_type, **kwargs):
     """Print order request summary"""
     print("\n" + "="*60)
     print("📋 ORDER SUMMARY")
     print("="*60)
-    print(f"Symbol:        {symbol}")
-    print(f"Side:          {side}")
+    print(f"Symbol:        {kwargs.get('symbol')}")
+    print(f"Side:          {kwargs.get('side')}")
     print(f"Type:          {order_type}")
-    print(f"Quantity:      {quantity}")
-    if price is not None:
-        print(f"Price:         {price}")
+    print(f"Quantity:      {kwargs.get('quantity')}")
+    
+    if kwargs.get('price'):
+        print(f"Price:         {kwargs.get('price')}")
+    
+    if order_type == 'STOP-LIMIT':
+        print(f"Stop Price:    {kwargs.get('stop_price')}")
+        print(f"Limit Price:   {kwargs.get('limit_price')}")
+    
+    if order_type == 'OCO':
+        print(f"Stop Price:    {kwargs.get('stop_price')}")
+        print(f"Stop-Limit:    {kwargs.get('stop_limit_price')}")
+        print(f"Take Profit:   {kwargs.get('take_profit_price')}")
+    
     print("="*60 + "\n")
 
 
@@ -39,7 +50,7 @@ def main():
     """Main CLI handler"""
     
     parser = argparse.ArgumentParser(
-        description='Trading Bot for Binance Futures Testnet',
+        description='Trading Bot for Binance Futures Testnet (MARKET, LIMIT, STOP-LIMIT, OCO)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='''
 Examples:
@@ -48,6 +59,12 @@ Examples:
   
   # Place LIMIT order
   python cli.py --symbol BTCUSDT --side SELL --type LIMIT --quantity 0.01 --price 50000
+  
+  # Place STOP-LIMIT order
+  python cli.py --symbol BTCUSDT --side BUY --type STOP-LIMIT --quantity 0.01 --stop-price 60000 --limit-price 61000
+  
+  # Place OCO order (stop-loss + take-profit)
+  python cli.py --symbol ETHUSDT --side BUY --type OCO --quantity 0.5 --stop-price 2900 --stop-limit-price 2900 --take-profit-price 3200
         '''
     )
     
@@ -71,8 +88,8 @@ Examples:
         dest='order_type',
         type=str,
         required=True,
-        choices=['MARKET', 'LIMIT'],
-        help='Order type: MARKET or LIMIT'
+        choices=['MARKET', 'LIMIT', 'STOP-LIMIT', 'OCO'],
+        help='Order type: MARKET, LIMIT, STOP-LIMIT, or OCO'
     )
     
     parser.add_argument(
@@ -89,28 +106,90 @@ Examples:
         help='Order price (required for LIMIT orders)'
     )
     
+    parser.add_argument(
+        '--stop-price',
+        type=float,
+        default=None,
+        help='Stop trigger price (for STOP-LIMIT and OCO orders)'
+    )
+    
+    parser.add_argument(
+        '--limit-price',
+        type=float,
+        default=None,
+        help='Limit price once triggered (for STOP-LIMIT orders)'
+    )
+    
+    parser.add_argument(
+        '--stop-limit-price',
+        type=float,
+        default=None,
+        help='Stop-limit price for OCO stop-loss leg'
+    )
+    
+    parser.add_argument(
+        '--take-profit-price',
+        type=float,
+        default=None,
+        help='Take-profit price (for OCO orders)'
+    )
+    
     args = parser.parse_args()
     
     try:
         # Print order summary
-        print_order_summary(args.symbol, args.side, args.order_type, args.quantity, args.price)
+        summary_kwargs = {
+            'symbol': args.symbol,
+            'side': args.side,
+            'quantity': args.quantity
+        }
+        
+        if args.price:
+            summary_kwargs['price'] = args.price
+        if args.stop_price:
+            summary_kwargs['stop_price'] = args.stop_price
+        if args.limit_price:
+            summary_kwargs['limit_price'] = args.limit_price
+        if args.stop_limit_price:
+            summary_kwargs['stop_limit_price'] = args.stop_limit_price
+        if args.take_profit_price:
+            summary_kwargs['take_profit_price'] = args.take_profit_price
+        
+        print_order_summary(args.order_type, **summary_kwargs)
         
         # Initialize order manager
         order_manager = OrderManager()
         
         # Place order based on type
-        if args.order_type.upper() == 'MARKET':
+        if args.order_type == 'MARKET':
             response = order_manager.place_market_order(
                 symbol=args.symbol,
                 side=args.side,
                 quantity=args.quantity
             )
-        else:  # LIMIT
+        elif args.order_type == 'LIMIT':
             response = order_manager.place_limit_order(
                 symbol=args.symbol,
                 side=args.side,
                 quantity=args.quantity,
                 price=args.price
+            )
+        elif args.order_type == 'STOP-LIMIT':
+            response = order_manager.place_stop_limit_order(
+                symbol=args.symbol,
+                side=args.side,
+                quantity=args.quantity,
+                stop_price=args.stop_price,
+                limit_price=args.limit_price
+            )
+        elif args.order_type == 'OCO':
+            response = order_manager.place_oco_order(
+                symbol=args.symbol,
+                side=args.side,
+                quantity=args.quantity,
+                stop_price=args.stop_price,
+                stop_limit_price=args.stop_limit_price,
+                take_profit_price=args.take_profit_price
             )
         
         # Print response
